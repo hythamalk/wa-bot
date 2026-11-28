@@ -12,6 +12,7 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import { Boom } from "@hapi/boom";
 import pino from "pino";
+import fs from "node:fs";
 
 import { PUBLIC_COMMANDS, ADMIN_COMMANDS } from "./commands.js";
 import {
@@ -27,6 +28,8 @@ import {
 const PREFIX = "!";
 const QUIZ_TIMEOUT_MS = 30_000; // 30 ثانية لكل سؤال
 const BOT_NAME = "بوت الإدارة";
+
+process.on("unhandledRejection", e => console.error("unhandledRejection:", e?.message || e));
 
 const logger = pino({ level: "silent" });
 
@@ -96,7 +99,7 @@ async function startBot() {
   const { version } = await fetchLatestBaileysVersion();
 
   // رقم الواتساب من متغيرات البيئة (بدون + أو مسافات)
-  const PHONE = process.env.PHONE_NUMBER || "";
+  const PHONE = (process.env.PHONE_NUMBER || "").replace(/\D/g, "");
 
   const sock = makeWASocket({
     version,
@@ -110,27 +113,35 @@ async function startBot() {
   });
 
   // ── Pairing Code (بدل QR) ───────────────────────────────────────────────
-  if (!state.creds.registered && PHONE) {
-    setTimeout(async () => {
+  // الكود يُطلب فقط بعد ما يكون الاتصال جاهز (حدث qr)، وأي خطأ لا يوقف البوت.
+  let pairingRequested = false;
+  async function requestCode(qr) {
+    if (!qr || pairingRequested || state.creds.registered || !PHONE) return;
+    pairingRequested = true;
+    try {
       const code = await sock.requestPairingCode(PHONE);
       console.log(`\n==============================`);
       console.log(`كود الربط: ${code}`);
       console.log(`==============================`);
-      console.log(`واتساب ← الأجهزة المرتبطة ← ربط جهاز ← ربط برمز`);
-      console.log(`أدخل الكود: ${code}\n`);
-    }, 3000);
+      console.log(`واتساب ← الأجهزة المرتبطة ← ربط جهاز ← ربط برمز الهاتف`);
+      console.log(`أدخل الكود خلال دقيقة: ${code}\n`);
+    } catch (e) {
+      console.error("فشل طلب كود الربط:", e?.message || e);
+    }
   }
 
   // ── أحداث الاتصال ──────────────────────────────────────────────────────
-  sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
+  sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
+    await requestCode(qr);
     if (connection === "close") {
       const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
       if (reason === DisconnectReason.loggedOut) {
-        console.log("تم تسجيل الخروج.");
+        console.log("تم تسجيل الخروج. سيتم مسح الجلسة وطلب ربط جديد...");
+        fs.rmSync("./sessions", { recursive: true, force: true });
       } else {
         console.log(`انقطع الاتصال (${reason}). جاري إعادة الاتصال...`);
-        startBot();
       }
+      setTimeout(startBot, 5000);
     }
     if (connection === "open") {
       console.log(`\n✅ ${BOT_NAME} متصل وجاهز!\n`);
