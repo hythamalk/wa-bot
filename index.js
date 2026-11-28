@@ -12,6 +12,7 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import { Boom } from "@hapi/boom";
 import pino from "pino";
+import fs from "node:fs";
 
 import { PUBLIC_COMMANDS, ADMIN_COMMANDS } from "./commands.js";
 import {
@@ -27,6 +28,8 @@ import {
 const PREFIX = "!";
 const QUIZ_TIMEOUT_MS = 30_000; // 30 ثانية لكل سؤال
 const BOT_NAME = "بوت الإدارة";
+
+process.on("unhandledRejection", e => console.error("unhandledRejection:", e?.message || e));
 
 // رقم المالك — هو الوحيد اللي يقدر يشغّل أوامر المالك
 const OWNER_NUMBER = process.env.OWNER_NUMBER || "963951714659";
@@ -95,12 +98,28 @@ async function sendNextQuestion(sock, groupJid) {
 }
 
 // ── البوت الرئيسي ─────────────────────────────────────────────────────────
+// استرجاع الجلسة من متغير SESSION_B64 (JSON: اسم الملف ← المحتوى) إذا ما فيه جلسة محفوظة
+function restoreSession() {
+  if (!process.env.SESSION_B64 || fs.existsSync("./sessions/creds.json")) return;
+  try {
+    const files = JSON.parse(Buffer.from(process.env.SESSION_B64, "base64").toString("utf8"));
+    fs.mkdirSync("./sessions", { recursive: true });
+    for (const [name, content] of Object.entries(files)) {
+      fs.writeFileSync(`./sessions/${name}`, content);
+    }
+    console.log("تم استرجاع الجلسة من SESSION_B64");
+  } catch (e) {
+    console.error("فشل استرجاع الجلسة:", e?.message || e);
+  }
+}
+
 async function startBot() {
+  restoreSession();
   const { state, saveCreds } = await useMultiFileAuthState("./sessions");
   const { version } = await fetchLatestBaileysVersion();
 
   // رقم الواتساب من متغيرات البيئة (بدون + أو مسافات)
-  const PHONE = process.env.PHONE_NUMBER || "";
+  const PHONE = (process.env.PHONE_NUMBER || "").replace(/\D/g, "");
 
   const sock = makeWASocket({
     version,
@@ -114,27 +133,35 @@ async function startBot() {
   });
 
   // ── Pairing Code (بدل QR) ───────────────────────────────────────────────
-  if (!state.creds.registered && PHONE) {
-    setTimeout(async () => {
+  // الكود يُطلب فقط بعد ما يكون الاتصال جاهز (حدث qr)، وأي خطأ لا يوقف البوت.
+  let pairingRequested = false;
+  async function requestCode(qr) {
+    if (!qr || pairingRequested || state.creds.registered || !PHONE) return;
+    pairingRequested = true;
+    try {
       const code = await sock.requestPairingCode(PHONE);
       console.log(`\n==============================`);
       console.log(`كود الربط: ${code}`);
       console.log(`==============================`);
-      console.log(`واتساب ← الأجهزة المرتبطة ← ربط جهاز ← ربط برمز`);
-      console.log(`أدخل الكود: ${code}\n`);
-    }, 3000);
+      console.log(`واتساب ← الأجهزة المرتبطة ← ربط جهاز ← ربط برمز الهاتف`);
+      console.log(`أدخل الكود خلال دقيقة: ${code}\n`);
+    } catch (e) {
+      console.error("فشل طلب كود الربط:", e?.message || e);
+    }
   }
 
   // ── أحداث الاتصال ──────────────────────────────────────────────────────
-  sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
+  sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
+    await requestCode(qr);
     if (connection === "close") {
       const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
       if (reason === DisconnectReason.loggedOut) {
-        console.log("تم تسجيل الخروج.");
+        console.log("تم تسجيل الخروج. سيتم مسح الجلسة وطلب ربط جديد...");
+        fs.rmSync("./sessions", { recursive: true, force: true });
       } else {
         console.log(`انقطع الاتصال (${reason}). جاري إعادة الاتصال...`);
-        startBot();
       }
+      setTimeout(startBot, 5000);
     }
     if (connection === "open") {
       console.log(`\n✅ ${BOT_NAME} متصل وجاهز!\n`);
@@ -211,14 +238,14 @@ async function startBot() {
 
       // أمر أدمن
       if (ADMIN_COMMANDS[cmd]) {
-        if (!isGroup) continue;
-
+        if (!isGroup) {
+          // أوامر الأدمن للمجموعات فقط — صمت تام في الخاص
+          continue;
+        }
         // المالك يتجاوز كل الصلاحيات دائماً
         const isOwner = senderJid === OWNER_JID;
         const admin = isOwner || await isGroupAdmin(sock, jid, senderJid);
-
         if (!admin) continue;
-
         const reply = await handleAdminCommand(sock, cmd, args, msg, jid, senderJid);
         if (reply) await sock.sendMessage(jid, { text: reply }, { quoted: msg });
         continue;
