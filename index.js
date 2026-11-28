@@ -193,10 +193,15 @@ async function startBot() {
 
   // ── معالج الرسائل ──────────────────────────────────────────────────────
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
-    if (type !== "notify") return;
+    // رسائل المالك من جواله تصل كنوع "append"؛ نقبلها فقط إذا كانت حديثة (تجاهل الأرشيف)
+    if (type !== "notify" && type !== "append") return;
 
     for (const msg of messages) {
       if (!msg.message || isJidBroadcast(msg.key.remoteJid)) continue;
+      if (type === "append") {
+        const ts = Number(msg.messageTimestamp || 0);
+        if (!msg.key.fromMe || Date.now() / 1000 - ts > 30) continue;
+      }
       if (msg.key.remoteJid === "status@broadcast") continue;
 
       const jid = msg.key.remoteJid;
