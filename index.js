@@ -94,7 +94,23 @@ async function sendNextQuestion(sock, groupJid) {
 }
 
 // ── البوت الرئيسي ─────────────────────────────────────────────────────────
+// استرجاع الجلسة من متغير SESSION_B64 (JSON: اسم الملف ← المحتوى) إذا ما فيه جلسة محفوظة
+function restoreSession() {
+  if (!process.env.SESSION_B64 || fs.existsSync("./sessions/creds.json")) return;
+  try {
+    const files = JSON.parse(Buffer.from(process.env.SESSION_B64, "base64").toString("utf8"));
+    fs.mkdirSync("./sessions", { recursive: true });
+    for (const [name, content] of Object.entries(files)) {
+      fs.writeFileSync(`./sessions/${name}`, content);
+    }
+    console.log("تم استرجاع الجلسة من SESSION_B64");
+  } catch (e) {
+    console.error("فشل استرجاع الجلسة:", e?.message || e);
+  }
+}
+
 async function startBot() {
+  restoreSession();
   const { state, saveCreds } = await useMultiFileAuthState("./sessions");
   const { version } = await fetchLatestBaileysVersion();
 
