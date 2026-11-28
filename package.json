@@ -1,0 +1,16 @@
+{
+  "name": "anime-wa-bot",
+  "version": "1.0.0",
+  "description": "WhatsApp bot with anime personality powered by Baileys",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "pino": "^9.4.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
