@@ -12,7 +12,6 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import { Boom } from "@hapi/boom";
 import pino from "pino";
-import qrcode from "qrcode-terminal";
 
 import { PUBLIC_COMMANDS, ADMIN_COMMANDS } from "./commands.js";
 import {
@@ -96,6 +95,9 @@ async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState("./sessions");
   const { version } = await fetchLatestBaileysVersion();
 
+  // رقم الواتساب من متغيرات البيئة (بدون + أو مسافات)
+  const PHONE = process.env.PHONE_NUMBER || "";
+
   const sock = makeWASocket({
     version,
     logger,
@@ -107,19 +109,24 @@ async function startBot() {
     browser: [BOT_NAME, "Chrome", "1.0.0"],
   });
 
+  // ── Pairing Code (بدل QR) ───────────────────────────────────────────────
+  if (!state.creds.registered && PHONE) {
+    setTimeout(async () => {
+      const code = await sock.requestPairingCode(PHONE);
+      console.log(`\n==============================`);
+      console.log(`كود الربط: ${code}`);
+      console.log(`==============================`);
+      console.log(`واتساب ← الأجهزة المرتبطة ← ربط جهاز ← ربط برمز`);
+      console.log(`أدخل الكود: ${code}\n`);
+    }, 3000);
+  }
+
   // ── أحداث الاتصال ──────────────────────────────────────────────────────
-  sock.ev.on("connection.update", ({ connection, lastDisconnect, qr }) => {
-    if (qr) {
-      console.clear();
-      console.log(`\n===== ${BOT_NAME} =====`);
-      console.log("امسح رمز QR بواتساب:\n");
-      qrcode.generate(qr, { small: true });
-      console.log('\nواتساب ← القائمة (⋮) ← "الأجهزة المرتبطة" ← "ربط جهاز"\n');
-    }
+  sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
     if (connection === "close") {
       const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
       if (reason === DisconnectReason.loggedOut) {
-        console.log("تم تسجيل الخروج. احذف مجلد ./sessions وأعد التشغيل.");
+        console.log("تم تسجيل الخروج.");
       } else {
         console.log(`انقطع الاتصال (${reason}). جاري إعادة الاتصال...`);
         startBot();
