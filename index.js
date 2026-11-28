@@ -28,6 +28,10 @@ const PREFIX = "!";
 const QUIZ_TIMEOUT_MS = 30_000; // 30 ثانية لكل سؤال
 const BOT_NAME = "بوت الإدارة";
 
+// رقم المالك — هو الوحيد اللي يقدر يشغّل أوامر المالك
+const OWNER_NUMBER = process.env.OWNER_NUMBER || "963951714659";
+const OWNER_JID = OWNER_NUMBER + "@s.whatsapp.net";
+
 const logger = pino({ level: "silent" });
 
 // ── هل المرسل أدمن في المجموعة؟ ─────────────────────────────────────────
@@ -167,13 +171,15 @@ async function startBot() {
     for (const msg of messages) {
       if (!msg.message || isJidBroadcast(msg.key.remoteJid)) continue;
       if (msg.key.remoteJid === "status@broadcast") continue;
-      if (msg.key.fromMe) continue;
 
       const jid = msg.key.remoteJid;
       const isGroup = jid.endsWith("@g.us");
       const senderJid = isGroup
         ? (msg.key.participant || msg.participant)
         : jid;
+
+      // السماح لرسائل المالك فقط — تجاهل باقي الرسائل الصادرة
+      if (msg.key.fromMe && senderJid !== OWNER_JID) continue;
 
       const text = extractText(msg);
       if (!text) continue;
@@ -205,15 +211,14 @@ async function startBot() {
 
       // أمر أدمن
       if (ADMIN_COMMANDS[cmd]) {
-        if (!isGroup) {
-          // أوامر الأدمن للمجموعات فقط — صمت تام في الخاص
-          continue;
-        }
-        const admin = await isGroupAdmin(sock, jid, senderJid);
-        if (!admin) {
-          // ليس أدمن — تجاهل تام بدون رد
-          continue;
-        }
+        if (!isGroup) continue;
+
+        // المالك يتجاوز كل الصلاحيات دائماً
+        const isOwner = senderJid === OWNER_JID;
+        const admin = isOwner || await isGroupAdmin(sock, jid, senderJid);
+
+        if (!admin) continue;
+
         const reply = await handleAdminCommand(sock, cmd, args, msg, jid, senderJid);
         if (reply) await sock.sendMessage(jid, { text: reply }, { quoted: msg });
         continue;
