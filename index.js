@@ -35,7 +35,7 @@ process.on("unhandledRejection", e => console.error("unhandledRejection:", e?.me
 const OWNER_NUMBER = process.env.OWNER_NUMBER || "963951714659";
 const OWNER_JID = OWNER_NUMBER + "@s.whatsapp.net";
 
-const logger = pino({ level: "silent" });
+const logger = pino({ level: process.env.LOG_LEVEL || "warn" });
 
 // ── هل المرسل أدمن في المجموعة؟ ─────────────────────────────────────────
 async function isGroupAdmin(sock, groupJid, participantJid) {
@@ -193,6 +193,7 @@ async function startBot() {
 
   // ── معالج الرسائل ──────────────────────────────────────────────────────
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
+    console.log(`[upsert] type=${type} count=${messages.length} fromMe=${messages.map(m => !!m.key.fromMe).join(",")}`);
     // رسائل المالك من جواله تصل كنوع "append"؛ نقبلها فقط إذا كانت حديثة (تجاهل الأرشيف)
     if (type !== "notify" && type !== "append") return;
 
