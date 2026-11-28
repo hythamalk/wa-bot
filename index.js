@@ -13,6 +13,7 @@ import makeWASocket, {
 import { Boom } from "@hapi/boom";
 import pino from "pino";
 import fs from "node:fs";
+import qrcode from "qrcode-terminal";
 
 import { PUBLIC_COMMANDS, ADMIN_COMMANDS } from "./commands.js";
 import {
@@ -132,6 +133,10 @@ async function startBot() {
 
   // ── أحداث الاتصال ──────────────────────────────────────────────────────
   sock.ev.on("connection.update", async ({ connection, lastDisconnect, qr }) => {
+    if (qr) {
+      console.log("\n===== بوت الإدارة =====\nواتساب ← الأجهزة المرتبطة ← ربط جهاز ← امسح الرمز:\n");
+      qrcode.generate(qr, { small: true });
+    }
     await requestCode(qr);
     if (connection === "close") {
       const reason = new Boom(lastDisconnect?.error)?.output?.statusCode;
