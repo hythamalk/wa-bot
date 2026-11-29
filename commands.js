@@ -11,27 +11,49 @@ export const PUBLIC_COMMANDS = {
       const publicList = Object.entries(PUBLIC_COMMANDS)
         .map(([cmd, { description }]) => `╰┈➤ *!${cmd}* — ${description}`)
         .join("\n");
-
       const adminList = Object.entries(ADMIN_COMMANDS)
         .map(([cmd, { description }]) => `╰┈➤ *!${cmd}* — ${description}`)
         .join("\n");
-
+      const ownerList = Object.entries(OWNER_COMMANDS)
+        .map(([cmd, { description }]) => `╰┈➤ *!${cmd}* — ${description}`)
+        .join("\n");
       return (
         `📋 *قائمة الأوامر*\n\n` +
         `👥 *أوامر عامة:*\n${publicList}\n\n` +
-        `🔒 *أوامر الأدمن:*\n${adminList}`
+        `🔒 *أوامر الأدمن:*\n${adminList}\n\n` +
+        `👑 *أوامر المالك:*\n${ownerList}`
       );
     },
   },
 
   نتائج: {
     description: "عرض نتائج الكويز الحالي",
-    handler: null, // يُعالج في index.js
+    handler: null,
+  },
+
+  الاقاب: {
+    description: "عرض سجل الألقاب في المجموعة",
+    handler: null,
+  },
+
+  العبارات: {
+    description: "عرض العبارات المحفوظة",
+    handler: null,
+  },
+
+  لقب: {
+    description: "سجّل لقبك — !لقب [لقبك]",
+    handler: null,
+  },
+
+  اونر: {
+    description: "معرفة من هو المالك",
+    handler: null,
   },
 
 };
 
-// أوامر الأدمن فقط
+// أوامر الأدمن
 export const ADMIN_COMMANDS = {
 
   كويز: {
@@ -71,6 +93,36 @@ export const ADMIN_COMMANDS = {
 
   تخفيض: {
     description: "إزالة صلاحيات أدمن — !تخفيض @المستخدم",
+    handler: null,
+  },
+
+  قبول: {
+    description: "قبول الأعضاء المنتظرين للانضمام",
+    handler: null,
+  },
+
+  حماية: {
+    description: "تفعيل/تعطيل الحماية من جهات الاتصال — !حماية تشغيل | إيقاف",
+    handler: null,
+  },
+
+};
+
+// أوامر المالك فقط
+export const OWNER_COMMANDS = {
+
+  "عبارة-جديدة": {
+    description: "أضف عبارة — !عبارة-جديدة [النص]",
+    handler: null,
+  },
+
+  "حذف-عبارة": {
+    description: "احذف عبارة — !حذف-عبارة [الرقم]",
+    handler: null,
+  },
+
+  "حذف-لقب": {
+    description: "احذف لقب عضو — !حذف-لقب @العضو",
     handler: null,
   },
 
