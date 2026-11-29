@@ -41,8 +41,18 @@ export const PUBLIC_COMMANDS = {
     handler: null,
   },
 
-  لقب: {
-    description: "سجّل لقبك — !لقب [لقبك]",
+  الاقاب: {
+    description: "عرض سجل الألقاب في المجموعة",
+    handler: null,
+  },
+
+  العبارات: {
+    description: "عرض العبارات المحفوظة",
+    handler: null,
+  },
+
+  اونر: {
+    description: "معرفة من هو المالك",
     handler: null,
   },
 
@@ -71,7 +81,10 @@ export const ADMIN_COMMANDS = {
     handler: null,
   },
 
-  إغلاق: {
+  لقب: {
+    description: "سجّل لقب عضو — !لقب @المستخدم لقبه",
+    handler: null,
+  },
     description: "أغلق المجموعة (فقط الأدمن يكتبون)",
     handler: null,
   },

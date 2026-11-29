@@ -286,7 +286,6 @@ async function handlePublicCommand(sock, cmd, args, msg, jid, senderJid, isGroup
     const name = msg.pushName || senderJid.split("@")[0];
     return `✅ تم تسجيل لقب *${name}* كـ: *${nickname}* 🎉`;
   }
-
   // ── الاقاب ────────────────────────────────────────────────────────────
   if (cmd === "الاقاب") {
     if (!isGroup) return "⚠️ هذا الأمر للمجموعات فقط.";
@@ -397,9 +396,21 @@ async function handleAdminCommand(sock, cmd, args, msg, groupJid, senderJid) {
     } catch { return "⚠️ فشل التخفيض. تأكد أن البوت أدمن."; }
   }
 
+  // ── لقب (أدمن يسجل لقب عضو) ─────────────────────────────────────────
+  if (cmd === "لقب") {
+    if (!isGroup) return "⚠️ هذا الأمر للمجموعات فقط.";
+    const mentioned = getMentionedJids(msg);
+    if (!mentioned.length) return "⚠️ ذكّر العضو واكتب لقبه. مثال: *!لقب @اسم سوبارو*";
+    const target = mentioned[0];
+    // اللقب هو كل شيء بعد المذكور
+    const nickname = args.slice(1).join(" ").trim() || args.join(" ").replace(/@\S+/, "").trim();
+    if (!nickname) return "⚠️ اكتب اللقب بعد اسم العضو. مثال: *!لقب @اسم سوبارو*";
+    setNickname(groupJid, target, nickname);
+    return `✅ تم تسجيل لقب @${target.split("@")[0]} كـ: *${nickname}*`;
+  }
+
   // ── قبول الأعضاء المنتظرين ───────────────────────────────────────────
-  if (cmd === "قبول") {
-    try {
+  if (cmd === "قبول") {    try {
       const result = await sock.groupRequestParticipantsList(groupJid);
       if (!result || result.length === 0)
         return "⚠️ لا يوجد أعضاء ينتظرون الموافقة.";
