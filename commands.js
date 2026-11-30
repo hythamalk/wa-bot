@@ -136,4 +136,9 @@ export const OWNER_COMMANDS = {
     handler: null,
   },
 
+  كتم: {
+    description: "كتم المجموعة — !كتم تشغيل | إيقاف (كل رسالة تنحذف)",
+    handler: null,
+  },
+
 };

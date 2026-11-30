@@ -18,6 +18,7 @@ import {
   getNickname, setNickname, deleteNickname, getAllNicknames,
   getPhrases, addPhrase, deletePhrase,
   isProtected, setProtection,
+  isMuted, setMute,
 } from "./store.js";
 
 const PREFIX = "!";
@@ -164,6 +165,14 @@ async function startBot() {
         }
       }
 
+      // ── كتم المجموعة ───────────────────────────────────────────────────
+      if (isGroup && !isOwner && isMuted(jid)) {
+        try {
+          await sock.sendMessage(jid, { delete: msg.key });
+        } catch {}
+        continue;
+      }
+
       const text = extractText(msg);
       if (!text) continue;
       const trimmed = text.trim();
@@ -180,7 +189,7 @@ async function startBot() {
       const twoWordCmd = parts.slice(0, 2).join(" ");
 
       // ── أوامر المالك ───────────────────────────────────────────────────
-      if (OWNER_COMMANDS[cmd] || cmd === "زرف" || cmd === "غضب" || cmd === "حذف") {
+      if (OWNER_COMMANDS[cmd] || cmd === "زرف" || cmd === "غضب" || cmd === "حذف" || cmd === "كتم") {
         if (!isOwner) continue;
         const reply = await handleOwnerCommand(sock, cmd, args, msg, jid, senderJid, isGroup);
         if (reply) await sock.sendMessage(jid, { text: reply }, { quoted: msg });
@@ -431,6 +440,19 @@ async function handleOwnerCommand(sock, cmd, args, msg, jid, senderJid, isGroup)
       });
       return null;
     } catch { return "⚠️ فشل الحذف. تأكد أن البوت أدمن."; }
+  }
+
+  // ── كتم ───────────────────────────────────────────────────────────────
+  if (cmd === "كتم") {
+    if (!isGroup) return "⚠️ هذا الأمر للمجموعات فقط.";
+    const arg = args[0];
+    if (!arg || (arg !== "تشغيل" && arg !== "إيقاف"))
+      return "⚠️ استخدم: *!كتم تشغيل* أو *!كتم إيقاف*";
+    const val = arg === "تشغيل";
+    setMute(jid, val);
+    return val
+      ? "🔇 *تم تفعيل الكتم*\nكل رسائل الأعضاء ستُحذف فوراً.\nفقط المالك يقدر يكتب."
+      : "🔊 *تم إلغاء الكتم*\nالأعضاء يقدرون يكتبون الآن.";
   }
 
   // ── زرف ───────────────────────────────────────────────────────────────

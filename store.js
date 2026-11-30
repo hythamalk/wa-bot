@@ -12,6 +12,17 @@ export const phrases = new Map();
 // حالة الحماية: Map<groupJid, boolean>
 export const protection = new Map();
 
+// حالة الكتم: Map<groupJid, boolean>
+export const muteState = new Map();
+
+export function isMuted(groupJid) {
+  return muteState.get(groupJid) === true;
+}
+
+export function setMute(groupJid, value) {
+  muteState.set(groupJid, value);
+}
+
 // ── الألقاب ───────────────────────────────────────────────────────────────
 
 export function getNickname(groupJid, senderJid) {
