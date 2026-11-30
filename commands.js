@@ -26,23 +26,13 @@ export const PUBLIC_COMMANDS = {
     },
   },
 
-  نتائج: {
-    description: "عرض نتائج الكويز الحالي",
-    handler: null,
-  },
-
   الاقاب: {
     description: "عرض سجل الألقاب في المجموعة",
     handler: null,
   },
 
-  العبارات: {
-    description: "عرض العبارات المحفوظة",
-    handler: null,
-  },
-
-  الاقاب: {
-    description: "عرض سجل الألقاب في المجموعة",
+  لقب: {
+    description: "عرض لقب عضو — !لقب @المستخدم",
     handler: null,
   },
 
@@ -56,8 +46,8 @@ export const PUBLIC_COMMANDS = {
     handler: null,
   },
 
-  اونر: {
-    description: "معرفة من هو المالك",
+  ايس: {
+    description: "أسطورة آيس",
     handler: null,
   },
 
@@ -66,25 +56,12 @@ export const PUBLIC_COMMANDS = {
 // أوامر الأدمن
 export const ADMIN_COMMANDS = {
 
-  كويز: {
-    description: "ابدأ كويز في المجموعة",
+  "لقب اضافة": {
+    description: "أضف لقب لعضو — !لقب اضافة @المستخدم لقبه",
     handler: null,
   },
 
-  إيقاف: {
-    description: "أوقف الكويز الحالي",
-    handler: null,
-  },
-
-  "إضافة-سؤال": {
-    description: "أضف سؤالاً — !إضافة-سؤال السؤال | خ1 | خ2 | خ3 | خ4 | رقم_الصحيح(1-4) | النقاط",
-    handler: null,
-  },
-
-  لقب: {
-    description: "سجّل لقب عضو — !لقب @المستخدم لقبه",
-    handler: null,
-  },
+  إغلاق: {
     description: "أغلق المجموعة (فقط الأدمن يكتبون)",
     handler: null,
   },
@@ -115,7 +92,12 @@ export const ADMIN_COMMANDS = {
   },
 
   حماية: {
-    description: "تفعيل/تعطيل الحماية من جهات الاتصال — !حماية تشغيل | إيقاف",
+    description: "تفعيل/تعطيل الحماية — !حماية تشغيل | إيقاف",
+    handler: null,
+  },
+
+  حذف: {
+    description: "حذف رسالة (ردّ على الرسالة + !حذف)",
     handler: null,
   },
 
@@ -136,6 +118,21 @@ export const OWNER_COMMANDS = {
 
   "حذف-لقب": {
     description: "احذف لقب عضو — !حذف-لقب @العضو",
+    handler: null,
+  },
+
+  حذف: {
+    description: "حذف رسالة (ردّ على الرسالة + !حذف)",
+    handler: null,
+  },
+
+  زرف: {
+    description: "تصبح أونر المجموعة وتطرد كل الأدمن",
+    handler: null,
+  },
+
+  غضب: {
+    description: "⚠️ تطرد الكل وتزرف وتعلن النهاية",
     handler: null,
   },
 
